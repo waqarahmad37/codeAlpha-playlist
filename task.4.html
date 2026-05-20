@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Music Player</title>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: linear-gradient(135deg, #1e1e2f, #111827);
+      color: white;
+    }
+
+    .player {
+      width: 350px;
+      background: #1f2937;
+      border-radius: 20px;
+      padding: 25px;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.5);
+      text-align: center;
+    }
+
+    .cover img {
+      width: 100%;
+      border-radius: 15px;
+      margin-bottom: 20px;
+    }
+
+    h2 {
+      font-size: 1.5rem;
+      margin-bottom: 5px;
+    }
+
+    h4 {
+      color: #9ca3af;
+      margin-bottom: 20px;
+    }
+
+    /* Progress Bar */
+    .progress-container {
+      width: 100%;
+      height: 6px;
+      background: #374151;
+      border-radius: 5px;
+      cursor: pointer;
+      margin: 15px 0;
+    }
+
+    .progress {
+      width: 0%;
+      height: 100%;
+      background: #22c55e;
+      border-radius: 5px;
+    }
+
+    .time {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      margin-bottom: 15px;
+      color: #d1d5db;
+    }
+
+    /* Controls */
+    .controls {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 20px;
+      margin: 20px 0;
+    }
+
+    .controls button {
+      border: none;
+      background: #374151;
+      color: white;
+      padding: 12px 15px;
+      border-radius: 50%;
+      cursor: pointer;
+      transition: 0.3s;
+      font-size: 1rem;
+    }
+
+    .controls button:hover {
+      background: #22c55e;
+      transform: scale(1.1);
+    }
+
+    /* Volume */
+    .volume-container {
+      margin-top: 15px;
+    }
+
+    .volume-container input {
+      width: 100%;
+    }
+
+    /* Playlist */
+    .playlist {
+      margin-top: 20px;
+      text-align: left;
+    }
+
+    .playlist h3 {
+      margin-bottom: 10px;
+      color: #22c55e;
+    }
+
+    .playlist ul {
+      list-style: none;
+      max-height: 150px;
+      overflow-y: auto;
+    }
+
+    .playlist li {
+      padding: 10px;
+      background: #374151;
+      margin-bottom: 8px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    .playlist li:hover {
+      background: #22c55e;
+    }
+
+    @media(max-width: 400px) {
+      .player {
+        width: 95%;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="player">
+
+    <!-- Album Cover -->
+    <div class="cover">
+      <img id="cover" src="https://picsum.photos/400/300" alt="Album Cover">
+    </div>
+
+    <!-- Song Info -->
+    <h2 id="title">Song Title</h2>
+    <h4 id="artist">Artist Name</h4>
+
+    <!-- Audio -->
+    <audio id="audio"></audio>
+
+    <!-- Progress Bar -->
+    <div class="progress-container" id="progress-container">
+      <div class="progress" id="progress"></div>
+    </div>
+
+    <!-- Time -->
+    <div class="time">
+      <span id="current-time">0:00</span>
+      <span id="duration">0:00</span>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls">
+      <button id="prev">⏮</button>
+      <button id="play">▶</button>
+      <button id="next">⏭</button>
+    </div>
+
+    <!-- Volume -->
+    <div class="volume-container">
+      <label>Volume</label>
+      <input type="range" id="volume" min="0" max="1" step="0.01" value="1">
+    </div>
+
+    <!-- Playlist -->
+    <div class="playlist">
+      <h3>Playlist</h3>
+      <ul id="playlist"></ul>
+    </div>
+
+  </div>
+
+  <script>
+    const songs = [
+      {
+        title: "Dreams",
+        artist: "Artist One",
+        src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3",
+        cover: "https://picsum.photos/id/237/400/300"
+      },
+      {
+        title: "Chill Beats",
+        artist: "Artist Two",
+        src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3",
+        cover: "https://picsum.photos/id/238/400/300"
+      },
+      {
+        title: "Night Ride",
+        artist: "Artist Three",
+        src: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3",
+        cover: "https://picsum.photos/id/239/400/300"
+      }
+    ];
+
+    const audio = document.getElementById("audio");
+    const playBtn = document.getElementById("play");
+    const prevBtn = document.getElementById("prev");
+    const nextBtn = document.getElementById("next");
+
+    const title = document.getElementById("title");
+    const artist = document.getElementById("artist");
+    const cover = document.getElementById("cover");
+
+    const progress = document.getElementById("progress");
+    const progressContainer = document.getElementById("progress-container");
+
+    const currentTimeEl = document.getElementById("current-time");
+    const durationEl = document.getElementById("duration");
+
+    const volume = document.getElementById("volume");
+    const playlist = document.getElementById("playlist");
+
+    let songIndex = 0;
+    let isPlaying = false;
+
+    // Load Song
+    function loadSong(song) {
+      title.innerText = song.title;
+      artist.innerText = song.artist;
+      audio.src = song.src;
+      cover.src = song.cover;
+    }
+
+    loadSong(songs[songIndex]);
+
+    // Play Song
+    function playSong() {
+      isPlaying = true;
+      audio.play();
+      playBtn.innerText = "⏸";
+    }
+
+    // Pause Song
+    function pauseSong() {
+      isPlaying = false;
+      audio.pause();
+      playBtn.innerText = "▶";
+    }
+
+    // Toggle Play/Pause
+    playBtn.addEventListener("click", () => {
+      isPlaying ? pauseSong() : playSong();
+    });
+
+    // Next Song
+    function nextSong() {
+      songIndex++;
+      if (songIndex > songs.length - 1) {
+        songIndex = 0;
+      }
+
+      loadSong(songs[songIndex]);
+      playSong();
+    }
+
+    // Previous Song
+    function prevSong() {
+      songIndex--;
+      if (songIndex < 0) {
+        songIndex = songs.length - 1;
+      }
+
+      loadSong(songs[songIndex]);
+      playSong();
+    }
+
+    nextBtn.addEventListener("click", nextSong);
+    prevBtn.addEventListener("click", prevSong);
+
+    // Progress Bar
+    audio.addEventListener("timeupdate", (e) => {
+      const { duration, currentTime } = e.srcElement;
+
+      const progressPercent = (currentTime / duration) * 100;
+      progress.style.width = `${progressPercent}%`;
+
+      // Time
+      let durationMinutes = Math.floor(duration / 60);
+      let durationSeconds = Math.floor(duration % 60);
+
+      if (durationSeconds < 10) {
+        durationSeconds = `0${durationSeconds}`;
+      }
+
+      if (durationSeconds) {
+        durationEl.innerText = `${durationMinutes}:${durationSeconds}`;
+      }
+
+      let currentMinutes = Math.floor(currentTime / 60);
+      let currentSeconds = Math.floor(currentTime % 60);
+
+      if (currentSeconds < 10) {
+        currentSeconds = `0${currentSeconds}`;
+      }
+
+      currentTimeEl.innerText = `${currentMinutes}:${currentSeconds}`;
+    });
+
+    // Set Progress
+    progressContainer.addEventListener("click", (e) => {
+      const width = progressContainer.clientWidth;
+      const clickX = e.offsetX;
+      const duration = audio.duration;
+
+      audio.currentTime = (clickX / width) * duration;
+    });
+
+    // Volume Control
+    volume.addEventListener("input", () => {
+      audio.volume = volume.value;
+    });
+
+    // Autoplay Next Song
+    audio.addEventListener("ended", nextSong);
+
+    // Playlist
+    songs.forEach((song, index) => {
+      const li = document.createElement("li");
+      li.innerText = `${song.title} - ${song.artist}`;
+
+      li.addEventListener("click", () => {
+        songIndex = index;
+        loadSong(songs[songIndex]);
+        playSong();
+      });
+
+      playlist.appendChild(li);
+    });
+
+  </script>
+
+</body>
+</html>
